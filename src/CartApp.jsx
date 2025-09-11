@@ -1,45 +1,46 @@
-import { useState } from "react";
+import { useReducer, useState, useEffect } from "react";
 import { CartView } from "./components/CartView";
 import { CatalogView } from "./components/CatalogView";
+import { itemsReducer } from "./reducer/ItemsReducer";
+import { AddProductCart, DeleteProductCart, UpdateQuantityProductCart } from "./reducer/itemsAction";
 
-const initialCartItem = [
-    // {
-    //     // product: {},
-    //     // quantity: 0,
-    //     // price: 0
-    // }
-]
+const initialCartItem = JSON.parse(sessionStorage.getItem('cart')) || [];
+// {
+//     // product: {},
+//     // quantity: 0,
+//     // price: 0
+// }
 
 export const CartApp = () => {
 
-    const [cartItems, setCartItems] = useState(initialCartItem);
+    const [cartItems, dispatch] = useReducer(itemsReducer, initialCartItem);
+
+     useEffect(() => {
+        sessionStorage.setItem('cart', JSON.stringify(cartItems));
+    }, [cartItems]);
 
     const handlerAddProductCart = (product) => {
 
         const hasItem = cartItems.find((item) => item.product.id === product.id);
 
         if (hasItem) {
-
-            // setCartItems([...cartItems.filter((item) => item.product.id !== product.id),
-            //     {
-            //         product,
-            //         quantity : hasItem.quantity + 1
-            //     }
-            // ]);
-
-            setCartItems(cartItems.map(item => {
-                if (item.product.id === product.id) item.quantity = item.quantity + 1;
-                return item;
-            }));
-        }else {
-            setCartItems([...cartItems,
-            {
-                product,
-                quantity: 1,
-                total: product.price * 1
-            }
-            ])
+            dispatch({
+                type: UpdateQuantityProductCart,
+                payload: product,
+            })
+        } else {
+            dispatch({
+                type: AddProductCart,
+                payload: product,
+            })
         }
+    }
+
+    const handlerDeleteProductCart = (id) => {
+        dispatch({
+            type: DeleteProductCart,
+            payload: id,
+        })
     }
 
     return (<>
@@ -49,9 +50,12 @@ export const CartApp = () => {
 
             <CatalogView handler={handlerAddProductCart} />
 
-            <div className="my-4 w-50">
-                <CartView items={cartItems} />
-            </div>
+            {cartItems?.length <= 0 ||
+                (
+                    <div className="my-4 w-50">
+                        <CartView items={cartItems} handlerDelete={handlerDeleteProductCart} />
+                    </div>
+                )}
 
         </div>
 
